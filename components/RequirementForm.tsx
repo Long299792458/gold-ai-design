@@ -3,7 +3,9 @@
 import { useState, type FormEvent } from "react";
 
 import DesignProposalCard from "@/components/DesignProposalCard";
+import DesignPreviewCard from "@/components/DesignPreviewCard";
 
+import { createMockPreviews } from "@/lib/createMockPreviews";
 import type {
   DesignStyle,
   GoldDesignRequirement,
@@ -12,7 +14,7 @@ import type {
 } from "@/types/design";
 
 import type { DesignProposal } from "@/types/proposal";
-
+import type { DesignPreview } from "@/types/preview";
 const productTypeNames: Record<ProductType, string> = {
   ring: "戒指",
   necklace: "项链",
@@ -116,7 +118,11 @@ export default function RequirementForm() {
 
   const [selectedProposal, setSelectedProposal] =
     useState<DesignProposal | null>(null);
+  const [generatedPreviews, setGeneratedPreviews] =
+  useState<DesignPreview[]>([]);
 
+  const [isGeneratingPreview, setIsGeneratingPreview] =
+  useState(false);
   function handleSubmit(
     event: FormEvent<HTMLFormElement>,
   ) {
@@ -133,8 +139,34 @@ export default function RequirementForm() {
     );
 
     setSelectedProposal(null);
+    setGeneratedPreviews([]);
   }
 
+  function handleSelectProposal(
+  proposal: DesignProposal,
+) {
+  setSelectedProposal(proposal);
+  setGeneratedPreviews([]);
+}
+
+async function handleGeneratePreviews() {
+  if (!selectedProposal) {
+    return;
+  }
+
+  setIsGeneratingPreview(true);
+  setGeneratedPreviews([]);
+
+  await new Promise((resolve) => {
+    window.setTimeout(resolve, 800);
+  });
+
+  setGeneratedPreviews(
+    createMockPreviews(selectedProposal),
+  );
+
+  setIsGeneratingPreview(false);
+}
   return (
     <main className="mx-auto min-h-screen max-w-6xl bg-white px-6 py-12 text-gray-900">
       <div className="mx-auto max-w-2xl">
@@ -343,7 +375,7 @@ export default function RequirementForm() {
                 isSelected={
                   selectedProposal?.id === proposal.id
                 }
-                onSelect={setSelectedProposal}
+                onSelect={handleSelectProposal}
               />
             ))}
           </div>
@@ -351,20 +383,58 @@ export default function RequirementForm() {
       )}
 
       {selectedProposal && (
-        <section className="mx-auto mt-10 max-w-2xl rounded-2xl border border-green-200 bg-green-50 p-6 text-gray-900">
-          <p className="text-sm font-semibold text-green-700">
-            方案选择成功
-          </p>
+  <section className="mx-auto mt-10 max-w-2xl rounded-2xl border border-green-200 bg-green-50 p-6 text-gray-900">
+    <p className="text-sm font-semibold text-green-700">
+      方案选择成功
+    </p>
 
-          <h2 className="mt-2 text-xl font-bold">
-            {selectedProposal.title}
-          </h2>
+    <h2 className="mt-2 text-xl font-bold">
+      {selectedProposal.title}
+    </h2>
 
-          <p className="mt-3 leading-7 text-gray-700">
-            你已经选择此设计方向。下一步可以基于该方案生成视觉效果图，或者提交修改意见。
-          </p>
-        </section>
-      )}
+    <p className="mt-3 leading-7 text-gray-700">
+      你已经选择此设计方向。点击下方按钮，生成正面图、侧面图和细节图。
+    </p>
+
+    <button
+      type="button"
+      onClick={handleGeneratePreviews}
+      disabled={isGeneratingPreview}
+      className="mt-6 w-full rounded-xl bg-amber-500 px-5 py-3 font-semibold text-white transition hover:bg-amber-600 disabled:cursor-not-allowed disabled:bg-amber-300"
+    >
+      {isGeneratingPreview
+        ? "正在生成视觉效果图..."
+        : "生成视觉效果图"}
+    </button>
+  </section>
+)}
+
+{generatedPreviews.length > 0 && (
+  <section className="mt-16">
+    <div className="mb-8 text-center">
+      <p className="text-sm font-semibold uppercase tracking-widest text-amber-600">
+        Visual Design Preview
+      </p>
+
+      <h2 className="mt-3 text-3xl font-bold text-gray-900">
+        {selectedProposal?.title}视觉效果图
+      </h2>
+
+      <p className="mx-auto mt-3 max-w-2xl text-gray-600">
+        当前图片为本地模拟效果图，用于验证从需求填写、方案选择到视觉生成的完整产品流程。
+      </p>
+    </div>
+
+    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {generatedPreviews.map((preview) => (
+        <DesignPreviewCard
+          key={preview.id}
+          preview={preview}
+        />
+      ))}
+    </div>
+  </section>
+)}
     </main>
   );
 }
