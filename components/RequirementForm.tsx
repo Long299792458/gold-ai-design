@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 
 import DesignProposalCard from "@/components/DesignProposalCard";
 import DesignPreviewCard from "@/components/DesignPreviewCard";
+import DesignRevision from "@/components/DesignRevision";
 
 import { createMockPreviews } from "@/lib/createMockPreviews";
 import type {
@@ -123,6 +124,8 @@ export default function RequirementForm() {
 
   const [isGeneratingPreview, setIsGeneratingPreview] =
   useState(false);
+  const [latestRevision, setLatestRevision] = useState("");
+  const [isRegenerating, setIsRegenerating] = useState(false);
   function handleSubmit(
     event: FormEvent<HTMLFormElement>,
   ) {
@@ -140,14 +143,16 @@ export default function RequirementForm() {
 
     setSelectedProposal(null);
     setGeneratedPreviews([]);
+    setLatestRevision("");
+    setIsRegenerating(false);
   }
 
-  function handleSelectProposal(
-  proposal: DesignProposal,
-) {
-  setSelectedProposal(proposal);
-  setGeneratedPreviews([]);
-}
+  function handleSelectProposal(proposal: DesignProposal) {
+    setSelectedProposal(proposal);
+    setGeneratedPreviews([]);
+    setLatestRevision("");
+    setIsRegenerating(false);
+  }
 
 async function handleGeneratePreviews() {
   if (!selectedProposal) {
@@ -166,6 +171,28 @@ async function handleGeneratePreviews() {
   );
 
   setIsGeneratingPreview(false);
+}
+function handleRegenerate(revision: string) {
+  if (!selectedProposal) {
+    return;
+  }
+
+  setIsRegenerating(true);
+
+  window.setTimeout(() => {
+    const regeneratedPreviews = createMockPreviews(
+      selectedProposal,
+    ).map((preview) => ({
+      ...preview,
+      id: `${preview.id}-${Date.now()}`,
+      title: `${preview.title}（修改版）`,
+      description: `${preview.description} 修改要求：${revision}`,
+    }));
+
+    setGeneratedPreviews(regeneratedPreviews);
+    setLatestRevision(revision);
+    setIsRegenerating(false);
+  }, 800);
 }
   return (
     <main className="mx-auto min-h-screen max-w-6xl bg-white px-6 py-12 text-gray-900">
@@ -435,6 +462,28 @@ async function handleGeneratePreviews() {
     </div>
   </section>
 )}
+
+{generatedPreviews.length > 0 && selectedProposal && (
+  <div className="mx-auto mt-8 max-w-2xl">
+    <DesignRevision
+      onRegenerate={handleRegenerate}
+      isGenerating={isRegenerating}
+    />
+
+    {latestRevision && (
+      <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+        <p className="text-sm font-semibold text-amber-800">
+          本次修改内容
+        </p>
+
+        <p className="mt-1 text-sm leading-6 text-stone-700">
+          {latestRevision}
+        </p>
+      </div>
+    )}
+  </div>
+)}
+
     </main>
   );
 }
